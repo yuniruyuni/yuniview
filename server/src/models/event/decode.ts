@@ -98,6 +98,43 @@ function base(b: Stored) {
   };
 }
 /**
+ * HAProxy's `option httplog` line: client, accept date, frontend,
+ * backend/server, the five timers, status, bytes, cookies, termination
+ * state, connection counts, queues and the quoted request line.
+ */
+const httplog =
+  /^\S+ \[[^\]]+\] (\S+) ([^\s/]+)\/(\S+) [-+\d]+\/[-+\d]+\/[-+\d]+\/[-+\d]+\/\+?(-?\d+) (-?\d+) \+?\d+ \S+ \S+ (\S+) \S+ \S+ "(.*)"$/;
+/**
+ * A request the router passed on, from its log line: named by method and
+ * path (the query left out), timed from accept to the response's end, and
+ * failed when the app answered 5xx or the router could not answer at all.
+ */
+export function accessOf(line: string) {
+  const m = line.match(httplog);
+  if (!m) return null;
+  const [, frontend, backend, server, total, code, termination, request] = m;
+  const [method = "", target = ""] = request.split(" ");
+  const path = target.replace(/[?#].*$/s, "");
+  const status = Number(code);
+  const ms = Number(total);
+  return {
+    kind: "access",
+    name: path ? `${method} ${path}` : request,
+    value: ms >= 0 ? ms : null,
+    unit: "ms",
+    failed: status >= 500 || status < 100,
+    attrs: {
+      "http.request.method": method,
+      "url.path": path,
+      "http.response.status_code": status,
+      "haproxy.frontend": frontend,
+      "haproxy.backend": backend,
+      "haproxy.server": server,
+      "haproxy.termination_state": termination,
+    } as Obj,
+  };
+}
+/**
  * Each row with `raw`, the part of the payload it was decoded from (with the
  * resource and scope it sits under), which is not stored.
  */
@@ -127,6 +164,21 @@ export function* decode(b: Stored) {
         raw: e as unknown,
       };
     }
+  }
+  if (b.signal === "access") {
+    for (const entry of Array.isArray(b.payload) ? b.payload : []) {
+      const read = typeof entry === "string" ? seed.at : entry.at;
+      const line = str(typeof entry === "string" ? entry : entry.line).trim();
+      const stamp = Date.parse(read);
+      const at = Number.isFinite(stamp)
+        ? new Date(stamp).toISOString()
+        : seed.at;
+      const access = accessOf(line);
+      yield access
+        ? { ...seed, ...access, at, body: line, raw: entry as unknown }
+        : { ...seed, at, body: line, raw: entry as unknown };
+    }
+    return;
   }
   if (b.signal === "stdout") {
     for (const entry of Array.isArray(b.payload) ? b.payload : []) {

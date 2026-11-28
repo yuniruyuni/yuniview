@@ -23,7 +23,7 @@ function useServiceSeries(
 ) {
   const { data } = useQuery<Point[]>("series", {
     panel: withConditions(
-      { ...blankPanel, title: "サービス", values, minutes },
+      { ...blankPanel, data: "access", title: "サービス", values, minutes },
       conditions,
     ),
     end,

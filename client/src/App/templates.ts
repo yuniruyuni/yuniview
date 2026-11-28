@@ -9,6 +9,13 @@ import {
 function requests(title: string, values: Panel["values"]): Panel {
   return { ...blankPanel, id: crypto.randomUUID(), title, values };
 }
+/**
+ * A panel of what the router passed on, divided by service: every service
+ * has it, whether or not it traces its own requests.
+ */
+function accesses(title: string, values: Panel["values"]): Panel {
+  return { ...requests(title, values), data: "access" };
+}
 
 /** What the home page shows until someone saves their own. */
 export function homeTemplate(): Dashboard {
@@ -16,9 +23,9 @@ export function homeTemplate(): Dashboard {
     id: homeDashboardId,
     title: "ホーム",
     panels: [
-      requests("リクエスト数", [{ agg: "count", of: [] }]),
-      requests("失敗率", [{ agg: "ratio", of: ["failed"] }]),
-      requests("応答時間 p95", [{ agg: "p95", of: ["value"] }]),
+      accesses("リクエスト数", [{ agg: "count", of: [] }]),
+      accesses("失敗率", [{ agg: "ratio", of: ["failed"] }]),
+      accesses("応答時間 p95", [{ agg: "p95", of: ["value"] }]),
       {
         ...blankPanel,
         id: crypto.randomUUID(),
@@ -33,8 +40,8 @@ export function homeTemplate(): Dashboard {
 /** The panels a service's page shows, narrowed to that service. */
 export function servicePanels(): Panel[] {
   return [
-    { ...requests("リクエスト数", [{ agg: "count", of: [] }]), group: "all" },
-    { ...requests("失敗率", [{ agg: "ratio", of: ["failed"] }]), group: "all" },
+    { ...accesses("リクエスト数", [{ agg: "count", of: [] }]), group: "all" },
+    { ...accesses("失敗率", [{ agg: "ratio", of: ["failed"] }]), group: "all" },
     {
       ...requests("応答時間 p95", [{ agg: "p95", of: ["value"] }]),
       group: "revision",

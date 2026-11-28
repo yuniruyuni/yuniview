@@ -81,12 +81,21 @@ export const coreFields: Record<string, FieldMeta> = {
   workload: { label: "ワークロード" },
   day: { label: "日付（JST）" },
   text: { label: "本文・名前", description: "ログの本文、スパンや指標の名前" },
-  failed: { label: "失敗", description: "5xx 応答またはエラー状態のスパン" },
+  failed: {
+    label: "失敗",
+    description: "5xx 応答、エラー状態のスパン、または経路で応答を返せなかったアクセス",
+  },
   "value:request": {
     label: "所要時間",
     unit: "ms",
     agg: "p95",
     description: "サーバーが要求を処理した時間",
+  },
+  "value:access": {
+    label: "所要時間",
+    unit: "ms",
+    agg: "p95",
+    description: "経路（HAProxy）が要求を受けてから応答し終えるまでの時間",
   },
   "value:span": { label: "所要時間", unit: "ms", agg: "p95" },
   "value:event": {
@@ -392,6 +401,7 @@ export const blankPanel: Panel = {
 /** The rows a panel reads. */
 export type DataKind =
   | "request"
+  | "access"
   | "span"
   | "log"
   | "event"
@@ -399,6 +409,7 @@ export type DataKind =
   | "daily";
 export const dataKinds: Record<DataKind, string> = {
   request: "リクエスト",
+  access: "アクセス（経路）",
   span: "スパン",
   log: "ログ",
   event: "イベント",
@@ -502,6 +513,7 @@ export function measurableFields(
 ): ValueField[] {
   switch (data) {
     case "request":
+    case "access":
     case "span":
       return ["value", "failed"];
     case "event":
@@ -534,6 +546,7 @@ export function valueKey(v: Pick<Value, "agg" | "of" | "per">) {
 }
 const countNames: Partial<Record<DataKind, string>> = {
   request: "リクエスト数",
+  access: "アクセス数",
   span: "スパン数",
   log: "ログ件数",
   event: "イベント件数",

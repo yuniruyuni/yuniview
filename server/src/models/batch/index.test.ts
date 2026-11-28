@@ -122,6 +122,31 @@ test("batched stdout lines and cgroup samples keep their own times", () => {
   ]);
 });
 
+test("router lines become accesses, timed when the router logged them", () => {
+  const at = "2026-11-28T00:00:05.000Z";
+  const { events } = indexed("access", [
+    {
+      at,
+      line: '127.0.0.1:56278 [28/Nov/2026:00:00:04.900] web_in web_out/blue 0/0/0/60/61 200 2091 - - ---- 3/1/0/0/0 0/0 "GET /posts?page=2 HTTP/1.1"',
+    },
+    {
+      at,
+      line: '127.0.0.1:5 [28/Nov/2026:00:00:04.900] web_in web_out/green 0/0/-1/-1/3002 503 217 - - SC-- 1/1/0/0/3 0/0 "POST /api HTTP/1.1"',
+    },
+    { at, line: "[WARNING] (1) : Proxy web_out stopped." },
+  ]);
+  expect(events.map((e) => [e.at, e.kind, e.name, e.value, e.failed])).toEqual([
+    [at, "access", "GET /posts", 61, false],
+    [at, "access", "POST /api", 3002, true],
+    [at, "log", "", null, false],
+  ]);
+  expect(events[0].attrs).toMatchObject({
+    "http.response.status_code": 200,
+    "url.path": "/posts",
+    "haproxy.server": "blue",
+    "haproxy.termination_state": "----",
+  });
+});
 test("spans carry their scope, kind and status message as attributes", () => {
   const b = indexed("traces", {
     resourceSpans: [

@@ -76,6 +76,17 @@ sudo deploy/yunirun/attach /tmp/yuniview-agent template web
 
 コンテナの再作成時は systemd が対応する agent を起動し直し、新しいコンテナ ID とイメージの revision を記録します。キューと送信資格は再デプロイ後も使われます。ホストを再構築した場合は、DB 復元後に配置コマンドを再実行してください。
 
+## 経路のアクセス記録
+
+yunirun の HAProxy は、全アプリへの要求を `option httplog` の形で journald に記録します。`-router-container` を付けると、agent はこのコンテナのログを追います。要求の行は、その行の `<アプリ>_out/<スロット>` を見て、アプリ・スロットごとの送信資格で `access` として配送します。送信資格は配置コマンドが書く `-router-credentials DIR/<アプリ>/<スロット>` から読み、後から増えた資格も拾います。要求でない行と、資格のないアプリ宛ての行は送りません。読取位置は `-state` の `cursor` に保存します。
+
+```sh
+agent -router-container yunirun-haproxy -router-credentials /var/lib/yuniview-sidecars/credentials \
+  -state /var/lib/yuniview-router -socket /run/yuniview-ingest/http.sock -endpoint http://localhost/api/agent/v1/batches
+```
+
+中央はこれを「アクセス（経路）」のデータとして取り込みます。自分で要求を記録しないアプリも、ホームのサービス一覧で同じ基準で数えられます。ホストでの常駐は yuniruyuni.net の NixOS 設定（`yuniview-router.service`）が受け持ち、配置コマンドがバイナリを差し替えたときに再起動します。
+
 ## アプリケーションイベント
 
 OTLP/gRPC の LogsService に scope 名 `yuniview.events`、固定の操作名を `LogRecord.event_name` として送ると、agent は同じ Export 内の「秒・操作名・許可属性」が一致する記録を件数にまとめます。例えば同じ秒に閲覧100回と編集1回が届けば、2行で両方の回数を保持します。Export をまたぐ記録は別行になり、クエリ時に加算されます。本文やトレースIDはイベントに含めません。名前にはメールアドレス、URL実値、利用者IDを埋め込まず、固定の語彙を使ってください。

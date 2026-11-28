@@ -17,6 +17,8 @@ for file in agent start-agent; do
   install -m 0755 "$source" "$base/bin/$file.new"
   mv -f "$base/bin/$file.new" "$base/bin/$file"
 done
+# The router's agent (a host service) runs the same binary.
+systemctl try-restart yuniview-router.service || true
 db(){ podman exec -i --user postgres systemd-yuniview-db psql -X -qAt -v ON_ERROR_STOP=1 -U yuniview -d yuniview "$@"; }
 for spec in "$@"; do
   app=${spec%%:*}

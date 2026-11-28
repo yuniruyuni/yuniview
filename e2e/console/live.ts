@@ -168,12 +168,21 @@ test("agent records → trace and logs → saved panel → monitor and notificat
       }),
     ]);
     await ingest("resources", { cpuUsageUsec: 100, memoryBytes: 2048 });
+    // The router's record of the same request: the home table counts these.
+    await ingest("access", [
+      {
+        at: time.toISOString(),
+        line: '127.0.0.1:1 [28/Nov/2026:00:00:00.000] checkout_in checkout_out/blue 0/0/0/239/240 503 10 - - ---- 1/1/0/0/0 0/0 "POST /pay?id=1 HTTP/1.1"',
+      },
+    ]);
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
     await page.goto("/");
-    await expect(
-      page.locator(".service-row").filter({ hasText: "checkout" }),
-    ).toContainText("240 ms");
+    const serviceRow = page
+      .locator(".service-row")
+      .filter({ hasText: "checkout" });
+    await expect(serviceRow).toContainText("240 ms");
+    await expect(serviceRow).toContainText("100 %");
     const nav = page.getByRole("navigation");
     await nav.getByRole("button", { name: "探索", exact: true }).click();
     const rows = page.locator("table.rows tbody tr");

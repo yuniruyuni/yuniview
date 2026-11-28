@@ -61,7 +61,15 @@ export const filter = z.object({
   minutes,
   conditions: conditions.optional(),
 });
-const data = z.enum(["request", "span", "log", "event", "metric", "daily"]);
+const data = z.enum([
+  "request",
+  "access",
+  "span",
+  "log",
+  "event",
+  "metric",
+  "daily",
+]);
 /** A kind of data, its window and its conditions. */
 export const query = filter.extend({ data });
 /** A query with the values whose metrics or sets it is narrowed to. */
@@ -124,10 +132,13 @@ function measurable(kind: DataKind, v: z.infer<typeof value>) {
     switch (fieldType(f)) {
       case "number":
         return f === "value"
-          ? kind === "request" || kind === "span" || kind === "event"
+          ? kind === "request" ||
+              kind === "access" ||
+              kind === "span" ||
+              kind === "event"
           : kind === "metric";
       case "boolean":
-        return kind === "request" || kind === "span";
+        return kind === "request" || kind === "access" || kind === "span";
       case "set":
         return kind === "daily";
       case "dimension":

@@ -88,7 +88,7 @@ export const appRouter = router({
   events: p
     .input(
       query.extend({
-        data: z.enum(["request", "span", "log", "event", "metric"]),
+        data: z.enum(["request", "access", "span", "log", "event", "metric"]),
         end,
         after: eventCursor.optional(),
       }),

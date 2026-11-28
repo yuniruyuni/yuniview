@@ -8,12 +8,15 @@ import type { Source } from "../source";
 const { group, output } = Aggregate;
 const entry = Event.Entry();
 
-/** Server-span totals per service within the filter. */
+/**
+ * Totals per service within the filter, from what the router passed on, so
+ * every service counts alike whether or not it traces its own requests.
+ */
 export function serviceStats(f: Filter, end: Date): Aggregate {
   return {
     from: {
       type: "events",
-      where: and(Event.matching(f, end), Event.Kind("span"), entry),
+      where: and(Event.matching(f, end), Event.Kind("access")),
     },
     by: [group("source", Field.column("source"))],
     measures: [

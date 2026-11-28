@@ -11,7 +11,9 @@ export const retentionRule = z
   .object({
     id: z.uuid(),
     title: z.string().min(1).max(200),
-    data: z.enum(["request", "span", "log", "event", "metric"]).optional(),
+    data: z
+      .enum(["request", "access", "span", "log", "event", "metric"])
+      .optional(),
     names: z.array(name).min(1).max(64).optional(),
     conditions: conditions.optional(),
     // Up to ten years, in minutes; null keeps rows forever.

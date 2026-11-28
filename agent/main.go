@@ -50,7 +50,24 @@ func run() error {
 	interval := flag.Duration("sample-interval", 10*time.Second, "resource sampling period")
 	window := flag.Duration("batch-interval", time.Minute, "how long OTLP exports, stdout lines and resource samples wait to be sent together (zero sends each at once)")
 	flush := flag.Duration("shutdown-timeout", 3*time.Second, "maximum final delivery time (zero leaves queued data on disk)")
+	routerContainer := flag.String("router-container", "", "router mode: follow this HAProxy container's request log (journald CONTAINER_NAME) and send each line to the service it was passed to")
+	routerCredentials := flag.String("router-credentials", "", "router mode: directory of <service>/<slot> credential files")
 	flag.Parse()
+	if *routerContainer != "" || *routerCredentials != "" {
+		u, err := url.Parse(*endpoint)
+		if *routerContainer == "" || *routerCredentials == "" || err != nil || u.Host == "" || (u.Scheme != "https" && u.Scheme != "http") || u.User != nil {
+			return fmt.Errorf("router mode needs router-container, router-credentials and a valid endpoint")
+		}
+		if *limit < maxBatch || *window < 0 {
+			return fmt.Errorf("queue-bytes must be at least %d with a nonnegative batch-interval", maxBatch)
+		}
+		ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+		defer cancel()
+		return runRouter(ctx, routerConfig{
+			container: *routerContainer, credentials: *routerCredentials, state: *state,
+			endpoint: *endpoint, socket: *socket, limit: *limit, window: *window,
+		})
+	}
 	if src.Service == "" || src.Instance == "" || src.Workload == "" || *token == "" {
 		return fmt.Errorf("service, instance, workload and token-file are required")
 	}

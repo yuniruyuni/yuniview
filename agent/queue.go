@@ -25,7 +25,7 @@ var meta = []byte("metadata")
 // Signals whose deliveries are held and sent together. Each delivery costs
 // the center a stored batch, which outweighs a few seconds of cgroup samples
 // or log lines. Usage marks stay alone: the center reads each as one mark.
-var mergeable = map[string]bool{"traces": true, "metrics": true, "logs": true, "stdout": true, "resources": true}
+var mergeable = map[string]bool{"traces": true, "metrics": true, "logs": true, "stdout": true, "access": true, "resources": true}
 
 // The payload a sealed batch may carry, well under the center's 8 MiB.
 const sealBytes = 4 << 20
@@ -216,7 +216,7 @@ func merge(signal string, parts []json.RawMessage) (json.RawMessage, error) {
 	switch signal {
 	case "resources":
 		return json.Marshal(map[string][]json.RawMessage{"samples": parts})
-	case "stdout":
+	case "stdout", "access":
 		var lines []json.RawMessage
 		for _, part := range parts {
 			var some []json.RawMessage

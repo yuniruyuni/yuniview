@@ -37,6 +37,7 @@ export const batchSchema = z.object({
     "logs",
     "resources",
     "stdout",
+    "access",
     "usage",
     "daily_set",
   ]),

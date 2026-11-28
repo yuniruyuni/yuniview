@@ -155,7 +155,14 @@ export function managementMcp(ctx: Context) {
         description: `Read stored rows, newest first, 100 per page: requests (server spans), spans, logs, application events or metric readings within the last minutes. ${conditionHelp} Pass the returned cursor as after for the next page. Each row has its trace ID, which get_trace opens.`,
         inputSchema: z.object({
           query: query.extend({
-            data: z.enum(["request", "span", "log", "event", "metric"]),
+            data: z.enum([
+              "request",
+              "access",
+              "span",
+              "log",
+              "event",
+              "metric",
+            ]),
           }),
           after: z
             .object({

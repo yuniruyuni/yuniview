@@ -48,6 +48,8 @@ export function kindOf(data: DataKind): Event.Spec {
   switch (data) {
     case "request":
       return and(Event.Kind("span"), Event.Entry());
+    case "access":
+      return Event.Kind("access");
     case "span":
       return Event.Kind("span");
     case "log":

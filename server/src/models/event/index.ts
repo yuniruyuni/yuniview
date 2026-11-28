@@ -10,7 +10,7 @@ import { Field } from "../field";
 export type Event = EventRow;
 
 export namespace Event {
-  export type Kind = "log" | "span" | "metric" | "event";
+  export type Kind = "log" | "span" | "metric" | "event" | "access";
   export type SortKey = "at" | "source" | "batchId" | "ordinal";
   export const order: readonly SortKey[] = [
     "at",

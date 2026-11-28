@@ -30,12 +30,27 @@ interface EventPage {
   nextCursor?: EventCursor;
 }
 export type RowData = Exclude<DataKind, "daily">;
-export const rowData: RowData[] = ["request", "span", "log", "event", "metric"];
+export const rowData: RowData[] = [
+  "request",
+  "access",
+  "span",
+  "log",
+  "event",
+  "metric",
+];
 
 /** A column of the row table: a stored column or an attribute. */
 type Column = "at" | "source" | "name" | "body" | "value" | "failed" | string;
 const defaultColumns: Record<RowData, Column[]> = {
   request: ["at", "source", "name", "value", "failed"],
+  access: [
+    "at",
+    "source",
+    "name",
+    "attr:http.response.status_code",
+    "value",
+    "failed",
+  ],
   span: ["at", "source", "body", "value", "failed"],
   log: ["at", "source", "name", "body"],
   event: ["at", "source", "name", "value"],
@@ -46,6 +61,7 @@ const columnNames: Record<string, Record<RowData, string> | string> = {
   source: "サービス",
   name: {
     request: "ルート",
+    access: "要求",
     span: "ルート",
     log: "レベル",
     event: "イベント",
@@ -53,6 +69,7 @@ const columnNames: Record<string, Record<RowData, string> | string> = {
   },
   body: {
     request: "名前",
+    access: "記録",
     span: "名前",
     log: "本文",
     event: "本文",
@@ -60,6 +77,7 @@ const columnNames: Record<string, Record<RowData, string> | string> = {
   },
   value: {
     request: "所要時間",
+    access: "所要時間",
     span: "所要時間",
     log: "値",
     event: "回数",
