@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "watch:run": "STATIC_DIR=../client/static bun run --watch src/index.ts",
-    "build": "bun build src/index.ts --compile --outfile dist/server",
+    "build": "bun run build.ts dist/server",
     "check:lint": "biome check .",
     "check:test": "bun test src/",
     "check:type": "tsc --noEmit",

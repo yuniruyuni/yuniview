@@ -20,7 +20,7 @@ RUN bun install --frozen-lockfile
 COPY server/ /work/server/
 COPY shared/ /work/shared/
 WORKDIR /work/server
-RUN bun build src/index.ts --compile --outfile /work/dist/server
+RUN bun run build.ts /work/dist/server
 
 FROM gcr.io/distroless/cc-debian12
 WORKDIR /app
