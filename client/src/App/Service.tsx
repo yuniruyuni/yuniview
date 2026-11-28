@@ -53,7 +53,11 @@ export function Service({
               wide={p.wide}
               panel={panel}
               end={end}
-              actions={<a href={investigatePanel(panel, end)}>探索</a>}
+              actions={
+                <a className="button" href={investigatePanel(panel, end)}>
+                  探索
+                </a>
+              }
             />
           );
         })}

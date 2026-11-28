@@ -511,6 +511,7 @@ export function DashboardWorkspace({
               </button>
               {panel.data !== "daily" && (
                 <a
+                  className="button"
                   href={investigatePanel(
                     { ...panel, minutes: seed.minutes },
                     end,

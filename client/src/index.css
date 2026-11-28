@@ -391,11 +391,22 @@ input[type="radio"] {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
-button {
+/* A link that sits among buttons, such as one that opens another page. */
+a.button {
+  display: inline-block;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  padding: 5px 10px;
+  line-height: normal;
+  text-decoration: none;
+}
+button,
+a.button {
   cursor: pointer;
   color: var(--text);
 }
-button:hover {
+:is(button, a.button):hover {
   background: var(--line);
 }
 button:disabled {
