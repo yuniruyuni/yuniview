@@ -279,7 +279,7 @@ export function managementMcp(ctx: Context) {
     server.registerTool(
       "list_retention_rules",
       {
-        description: `Read the retention rules in order, each with about how many rows per day it decides (over the last 24 hours, after earlier rules; estimated from 1% of the stored rows, within about a tenth for rules deciding many rows), and about how many rows per day no rule decides (unclaimedPerDay, kept forever). ${ruleHelp}`,
+        description: `Read the retention rules in order, each with about how many rows per day it decides (over the last 24 hours, after earlier rules; estimated from every row of a random minute in each hour, within about a tenth for rules deciding many rows), and about how many rows per day no rule decides (unclaimedPerDay, kept forever). ${ruleHelp}`,
         inputSchema: z.object({}),
         annotations: readOnly,
       },
@@ -288,7 +288,7 @@ export function managementMcp(ctx: Context) {
     server.registerTool(
       "preview_retention_rule",
       {
-        description: `About how many rows per day a rule would decide over the last 24 hours after the rules before it, estimated from 1% of the stored rows, without saving. A new rule is previewed at the end of the list. ${ruleHelp}`,
+        description: `About how many rows per day a rule would decide over the last 24 hours after the rules before it, estimated from every row of a random minute in each hour, without saving. A new rule is previewed at the end of the list. ${ruleHelp}`,
         inputSchema: z.object({ rule: retentionRule }),
         annotations: readOnly,
       },

@@ -4,11 +4,45 @@ import type { Batch } from "../../../models/batch";
 import type { Claim } from "../../../models/retention";
 import { claimToSQL } from "./common";
 
+/** How many windows a day is sampled in, one in each equal part. */
+const windows = 24;
+/** The longest a window runs. */
+const windowMs = 60000;
+
 /**
- * About how many rows of `(from, to]` the claim decides, from the rows on a
- * random 1% of the table's pages. Counting them all reads every row the
- * claim decides, a second or more for a million rows; this reads a fixed
- * part of the table instead, within about a tenth over a day of rows.
+ * Where to count rows of `(from, to]`: one window at a random place in each
+ * of `windows` equal parts, and how many times the windows' rows to take.
+ *
+ * A window in every part keeps hours of little and much traffic in the
+ * estimate alike, and each window is a short range of the time indexes, so
+ * reading it costs the same however many days the table holds.
+ */
+export function sampleWindows(
+  from: Date,
+  to: Date,
+  random: () => number = Math.random,
+): { windows: { from: Date; to: Date }[]; scale: number } {
+  const span = to.getTime() - from.getTime();
+  if (span <= 0) return { windows: [], scale: 0 };
+  const part = span / windows;
+  const length = Math.min(windowMs, part);
+  return {
+    windows: Array.from({ length: windows }, (_, i) => {
+      const start = from.getTime() + i * part + random() * (part - length);
+      return { from: new Date(start), to: new Date(start + length) };
+    }),
+    scale: span / (windows * length),
+  };
+}
+
+/**
+ * About how many rows of `(from, to]` the claim decides, from every row of
+ * a minute in each hour.
+ *
+ * Each window is its own count with fixed bounds, so the planner reads it
+ * as the short index range it is; one query over a list of windows is
+ * planned for rows of the whole table, and compiling for that alone took a
+ * second.
  */
 export async function estimate(
   db: Database,
@@ -16,10 +50,19 @@ export async function estimate(
   from: Date,
   to: Date,
 ): Promise<number> {
-  const [row] = await db.queryAll<{ n: number }>(
-    sql`SELECT (count(*)*100)::int AS n FROM telemetry_events TABLESAMPLE SYSTEM (1) WHERE at > ${from} AND at <= ${to} AND ${claimToSQL(claim)}`,
+  const { windows, scale } = sampleWindows(from, to);
+  if (!windows.length) return 0;
+  const counts = sql.join(
+    windows.map(
+      (w) =>
+        sql`SELECT count(*) AS n FROM telemetry_events WHERE at > ${w.from} AND at <= ${w.to} AND ${claimToSQL(claim)}`,
+    ),
+    " UNION ALL ",
   );
-  return row?.n ?? 0;
+  const [row] = await db.queryAll<{ n: number }>(
+    sql`SELECT coalesce(sum(n),0)::float8 AS n FROM (${counts}) AS w`,
+  );
+  return Math.round((row?.n ?? 0) * scale);
 }
 
 /** Deletes rows of `(from, to]` the claim decides; returns their batches. */
