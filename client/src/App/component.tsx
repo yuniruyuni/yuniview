@@ -230,7 +230,13 @@ function Console() {
             <>
               <span className="divider" />
               <ConditionBar
-                data={page === "explore" ? data : "request"}
+                data={
+                  page === "explore"
+                    ? data
+                    : page === "home"
+                      ? "access"
+                      : "request"
+                }
                 conditions={conditions}
                 minutes={minutes}
                 end={end}
