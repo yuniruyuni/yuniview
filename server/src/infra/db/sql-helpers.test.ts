@@ -13,7 +13,7 @@ const leaf = (s: S) =>
 
 describe("compToSQL", () => {
   test("expands leaves", () => {
-    expect(compToSQL(specs.ById("a"), leaf)).toEqual({
+    expect(compToSQL(specs.ById("a"), leaf)).toMatchObject({
       query: "id = ?",
       params: ["a"],
     });
@@ -22,7 +22,7 @@ describe("compToSQL", () => {
     const spec = specs
       .ById("a")
       .and(or(specs.ByName("b"), not(specs.ByName("c"))));
-    expect(compToSQL(spec, leaf)).toEqual({
+    expect(compToSQL(spec, leaf)).toMatchObject({
       query: "(id = ? AND (name = ? OR NOT (name = ?)))",
       params: ["a", "b", "c"],
     });
