@@ -39,22 +39,18 @@ PC から使う管理画面です。どの画面も「データ → 期間 → �
 
 ## Coding Agent から設定する
 
-本番の Streamable HTTP MCP エンドポイントは `https://yuniview.yuniruyuni.net/mcp` です。管理画面と同じ Cloudflare Access の Owner セッションを使います。ローカル Compose の接続先は `http://127.0.0.1:3000/mcp` です。
+本番の Streamable HTTP MCP エンドポイントは `https://yuniview.yuniruyuni.net/mcp` です。OAuth 対応のクライアントにはこの URL を登録し、ブラウザーで管理画面と同じ Owner アカウントにログインして接続を許可します。Cloudflare Access の Managed OAuth を使うので、トークンの手動設定は不要です。
 
-Codex CLI では、次の設定を `~/.codex/config.toml` に追加します。
-
-```toml
-[mcp_servers.yuniview]
-url = "https://yuniview.yuniruyuni.net/mcp"
-env_http_headers = { "cf-access-token" = "YUNIVIEW_ACCESS_TOKEN" }
-```
-
-管理者の端末で次のコマンドを実行し、ブラウザーで Owner アカウントにログインします。トークンは環境変数からヘッダーに渡されます。セッションが切れたら同じ手順で再接続します。
+Codex CLI で新規登録する場合：
 
 ```sh
-cloudflared access login https://yuniview.yuniruyuni.net >/dev/null &&
-YUNIVIEW_ACCESS_TOKEN="$(cloudflared access token --app=https://yuniview.yuniruyuni.net)" codex
+codex mcp add yuniview --url https://yuniview.yuniruyuni.net/mcp
+codex mcp login yuniview
 ```
+
+既に `~/.codex/config.toml` に登録している場合は、`[mcp_servers.yuniview]` の URL はそのままに、`cf-access-token` を渡す `env_http_headers` の設定を外し、`codex mcp login yuniview` を実行します。
+
+認可とクライアント登録は [Cloudflare Access の共通設定](https://github.com/yuniruyuni/yuniruyuni.net/blob/main/cloudflare_access.tf) で管理し、yuniview は従来どおり Access の JWT を検証します。ローカル Compose の接続先は `http://127.0.0.1:3000/mcp` です。
 
 たとえば「web の直近60分のメモリ使用量をプレビューし、blue・green 別のダッシュボードとして保存して」と依頼できます。サービス名や指標名は `list_telemetry`、フィールドの名前・単位・種類は `list_fields`、既存設定と版は `list_configuration`、集計の試行は `preview_panel` で取得します。`save_dashboard` と `save_monitor` には完全な定義と `expectedVersion` を渡します。新規作成時は新しい UUID と null を使い、更新時は取得した版を指定します。競合時は設定を読み直し、変更を反映してください。
 
