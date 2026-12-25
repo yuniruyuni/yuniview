@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
 import { context, SpanKind, trace } from "@opentelemetry/api";
 import { AsyncLocalStorageContextManager } from "@opentelemetry/context-async-hooks";
 import {
@@ -23,6 +23,11 @@ function collector(): { lines: string[]; logger: ILogger } {
 }
 
 describe("要求の記録", () => {
+  afterEach(() => {
+    trace.disable();
+    context.disable();
+  });
+
   test("方法・経路・状態・所要が残る", async () => {
     const { lines, logger } = collector();
     const app = new Hono();
