@@ -24,7 +24,6 @@ import {
   trace,
 } from "@opentelemetry/api";
 
-const tracer = trace.getTracer("app");
 const quiet = createContextKey("untraced");
 
 /**
@@ -55,6 +54,8 @@ export async function traced<T>(
   attrs?: Record<string, string | number | boolean>,
 ): Promise<T> {
   if (!tracingEnabled() || context.active().getValue(quiet)) return fn();
+  // 起動時やテストで差し替わる前の provider を保持しない。
+  const tracer = trace.getTracer("app");
   return tracer.startActiveSpan(name, async (span: Span) => {
     if (attrs) span.setAttributes(attrs);
     try {
